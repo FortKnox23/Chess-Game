@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath fill='%23f3e2bd' d='M0 0h2v2H0z'/%3E%3Cpath fill='%23b4523c' d='M1 0h1v1H1zM0 1h1v1H0z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="table" aria-label="Game">
+    <div class="player" id="top">
+      <span class="chip"></span><span class="who"></span><span class="taken"></span><time class="clock"></time>
+    </div>
+    <div class="boardrow">
+      <div id="evalbar" hidden><div id="evalfill"></div><span id="evaltext"></span></div>
+      <div id="board" role="group" aria-label="Chess board"></div>
+    </div>
+    <div class="player" id="bottom">
+      <span class="chip"></span><span class="who"></span><span class="taken"></span><time class="clock"></time>
+    </div>
+  </section>
+
+  <aside class="sheet">
+    <header>
+      <h1 id="status" role="status" aria-live="polite">White to move</h1>
+      <p id="detail"></p>
+    </header>
+    <div class="moves" id="scroll" tabindex="0" aria-label="Moves"><ol id="moves"></ol></div>
+    <div class="row nav">
+      <button id="first" aria-label="Go to the start" title="Start (Home)">«</button>
+      <button id="prev" aria-label="Back one move" title="Back (left arrow)">‹</button>
+      <button id="next" aria-label="Forward one move" title="Forward (right arrow)">›</button>
+      <button id="last" aria-label="Go to the latest move" title="Latest (End)">»</button>
+    </div>
+    <div class="row three">
+      <button id="undo">Undo</button>
+      <button id="hint">Hint</button>
+      <button id="flip">Flip</button>
+      <button id="draw">Draw</button>
+      <button id="resign">Resign</button>
+      <button id="options">Options</button>
+    </div>
+    <button id="new" class="primary">New game</button>
+  </aside>
+</main>
+
+<dialog id="newDialog">
+  <form method="dialog" id="newForm">
+    <h2>New game</h2>
+    <fieldset class="seg"><legend>Opponent</legend>
+      <label><input type="radio" name="mode" value="computer" checked><span>Computer</span></label>
+      <label><input type="radio" name="mode" value="two"><span>Two players</span></label>
+    </fieldset>
+    <div id="computerOnly">
+      <fieldset class="seg"><legend>Difficulty</legend>
+        <label><input type="radio" name="level" value="0"><span>Beginner</span></label>
+        <label><input type="radio" name="level" value="1"><span>Easy</span></label>
+        <label><input type="radio" name="level" value="2" checked><span>Medium</span></label>
+        <label><input type="radio" name="level" value="3"><span>Hard</span></label>
+        <label><input type="radio" name="level" value="4"><span>Expert</span></label>
+      </fieldset>
+      <fieldset class="seg"><legend>You play</legend>
+        <label><input type="radio" name="side" value="w" checked><span>White</span></label>
+        <label><input type="radio" name="side" value="b"><span>Black</span></label>
+        <label><input type="radio" name="side" value="r"><span>Random</span></label>
+      </fieldset>
+    </div>
+    <label class="field">Clock
+      <select name="time" id="time">
+        <option value="">No clock</option>
+        <option value="1+0">1 minute</option>
+        <option value="3+2">3 minutes, 2 seconds a move</option>
+        <option value="5+0">5 minutes</option>
+        <option value="10+5">10 minutes, 5 seconds a move</option>
+        <option value="15+10">15 minutes, 10 seconds a move</option>
+        <option value="30+0">30 minutes</option>
+      </select>
+    </label>
+    <label class="field">Starting position (FEN, optional)
+      <input name="fen" id="fen" autocomplete="off" spellcheck="false" placeholder="Leave empty for the usual start">
+    </label>
+    <p class="error" id="fenError" role="alert"></p>
+    <div class="row two">
+      <button type="button" data-close>Cancel</button>
+      <button type="submit" class="primary">Start</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="optionsDialog">
+  <form method="dialog">
+    <h2>Options</h2>
+    <label class="tick"><input type="checkbox" id="optTargets"> Show legal moves</label>
+    <label class="tick"><input type="checkbox" id="optEval"> Show who is winning</label>
+    <label class="tick"><input type="checkbox" id="optSound"> Sounds</label>
+    <label class="tick"><input type="checkbox" id="optTurn"> Turn the board each move (two players)</label>
+    <label class="field">Board
+      <select id="optBoard">
+        <option value="lacquer">Red lacquer</option>
+        <option value="walnut">Walnut</option>
+        <option value="slate">Slate</option>
+      </select>
+    </label>
+    <h3>Save this game</h3>
+    <div class="row three">
+      <button type="button" id="copyPgn">Copy moves</button>
+      <button type="button" id="savePgn">Save PGN</button>
+      <button type="button" id="copyFen">Copy FEN</button>
+    </div>
+    <p id="copied" role="status"></p>
+    <button class="primary">Done</button>
+  </form>
+</dialog>
+
+<dialog id="askDialog">
+  <form method="dialog">
+    <h2 id="askText"></h2>
+    <div class="row two">
+      <button value="no" id="askNo">No</button>
+      <button value="yes" id="askYes" class="primary">Yes</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="engine.js"></script>
+<script src="openings.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

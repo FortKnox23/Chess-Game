@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Chess engine tests</title>
+</head>
+<body>
+<h1>Chess engine tests</h1>
+<pre id="out">Running…</pre>
+<script src="engine.js"></script>
+<script src="openings.js"></script>
+<script>
+"use strict";
+setTimeout(() => {
+  const { Board, think, evaluate } = createEngine();
+  const lines = [];
+  let failed = 0;
+  const check = (what, got, want) => {
+    const ok = got === want;
+    if (!ok) failed++;
+    lines.push(`${ok ? "ok  " : "FAIL"} ${what}: ${got}${ok ? "" : ` (expected ${want})`}`);
+  };
+  const perft = (p, d) => {
+    let n = 0;
+    for (const m of p.pseudo()) {
+      const h1 = p.h1, h2 = p.h2;
+      p.make(m);
+      if (!p.inCheck(-p.turn)) n += d === 1 ? 1 : perft(p, d - 1);
+      p.unmake();
+      if (h1 !== p.h1 || h2 !== p.h2) throw new Error("hash not restored");
+    }
+    return n;
+  };
+  const kiwipete = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+  check("perft start, depth 4", perft(new Board(), 4), 197281);
+  check("perft kiwipete, depth 3", perft(new Board(kiwipete), 3), 97862);
+  check("perft endgame, depth 5", perft(new Board("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1"), 5), 674624);
+  check("perft position 4, depth 4", perft(new Board("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1"), 4), 422333);
+  check("perft promotion, depth 3", perft(new Board("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8"), 3), 62379);
+
+  // After random games, the running hash must match one built from scratch, and
+  // SAN and UCI must each lead back to the same move.
+  let badHash = 0, badText = 0, badFen = 0;
+  for (let g = 0; g < 15; g++) {
+    const p = new Board();
+    for (let i = 0; i < 80; i++) {
+      const legal = p.legal();
+      if (!legal.length) break;
+      const m = legal[Math.random() * legal.length | 0];
+      if (p.fromSan(p.san(m)) !== m || p.fromUci(p.uci(m)) !== m) badText++;
+      p.make(m);
+      const copy = new Board(p.fen());
+      if (copy.h1 !== p.h1 || copy.h2 !== p.h2) badHash++;
+      if (copy.fen() !== p.fen()) badFen++;
+    }
+  }
+  check("hash mismatches", badHash, 0);
+  check("notation mismatches", badText, 0);
+  check("FEN mismatches", badFen, 0);
+
+  const best = (fen, ms = 1500) => think(new Board(fen), { ms });
+  check("mate in 1", best("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1").move, "a1a8");
+  check("mate in 2 score", best("7k/8/8/5K2/8/8/8/6Q1 w - - 0 1").score, 29997);
+  check("Black mates in 1", best("r3k3/8/8/8/8/8/5PPP/6K1 b - - 0 1").move, "a8a1");
+  check("takes a free queen", best("4k3/8/8/3q4/4P3/8/8/4K3 w - - 0 1", 300).move, "e4d5");
+  check("beginner also mates in 1", think(new Board("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1"), { depth: 1, noise: 150 }).move, "a1a8");
+  check("insufficient K+B v K", new Board("8/8/4k3/8/8/3BK3/8/8 w - - 0 1").insufficient(), true);
+  check("K+N+N v K can go on", new Board("8/8/4k3/8/8/2NNK3/8/8 w - - 0 1").insufficient(), false);
+  const ep = new Board("8/8/8/8/k2Pp2Q/8/8/3K4 b - d3 0 1");
+  check("en passant that exposes the king", ep.fromUci("e4d3"), 0);
+  check("illegal en passant is left out of the key", ep.key().endsWith(" -"), true);
+  const symmetric = "r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R ";
+  check("evaluation is symmetric", evaluate(new Board(symmetric + "w KQkq - 0 1")), evaluate(new Board(symmetric + "b KQkq - 0 1")));
+  for (const bad of ["", "8/8/8/8/8/8/8/8 w - - 0 1", "k6K/8/8/8/8/8/8/P7 w - - 0 1", "4k3/4R3/8/8/8/8/8/4K3 w - - 0 1"]) {
+    let threw = false;
+    try { new Board(bad); } catch { threw = true; }
+    check(`rejects "${bad}"`, threw, true);
+  }
+  for (const [title, text] of OPENINGS) {
+    const p = new Board();
+    const wrong = text.split(" ").find(san => { const m = p.fromSan(san); if (m) p.make(m); return !m; });
+    if (wrong) check(title, `illegal ${wrong}`, "legal");
+  }
+  check("openings read", OPENINGS.length > 30, true);
+  const timing = think(new Board(kiwipete), { ms: 1500 });
+  lines.push(`     speed: depth ${timing.depth}, ${Math.round(timing.nodes / 1500)}k nodes per second`);
+  lines.push(failed ? `\n${failed} FAILED` : "\nAll passed");
+  document.getElementById("out").textContent = lines.join("\n");
+}, 30);
+</script>
+</body>
+</html>
